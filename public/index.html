@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WheellessD's Game Hub</title>
+    <meta name="description" content="WheellessD's Game Hub - Play awesome games online!">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=VT323&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <!-- 動態粒子背景 -->
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- 主容器 -->
+    <div class="container">
+        <!-- 頂部標題 -->
+        <header class="header">
+            <div class="logo-glow"></div>
+            <h1 class="title">
+                <span class="title-icon">🎮</span>
+                WheellessD's Game Hub
+            </h1>
+            <p class="subtitle">選擇一個遊戲開始玩吧！</p>
+        </header>
+
+        <!-- 遊戲卡片區 -->
+        <div class="games-grid" id="gamesGrid">
+            <!-- 遊戲卡片由 JS 動態生成 -->
+        </div>
+
+        <!-- 底部 -->
+        <footer class="footer">
+            <p>© 2026 WheellessD's Game Hub · All Rights Reserved</p>
+        </footer>
+    </div>
+
+    <script>
+        // ===== 遊戲資料 =====
+        // 在這裡新增遊戲，頁面會自動更新
+        const GAMES = [
+            {
+                id: 'drone',
+                title: "Neuro's Drone Delivery",
+                description: '操控無人機穿越危險地形，完成快遞任務！支援多人連線、排行榜和角色選擇。',
+                url: '/drone/',
+                tags: ['動作', '多人', '像素風'],
+                color: '#6366f1',  // 主題色
+                emoji: '🚁',
+                status: 'online'   // online / coming-soon / maintenance
+            },
+            // {
+            //     id: 'game2',
+            //     title: '第二個遊戲',
+            //     description: '敬請期待...',
+            //     url: '/game2/',
+            //     tags: ['即將推出'],
+            //     color: '#f59e0b',
+            //     emoji: '🎯',
+            //     status: 'coming-soon'
+            // },
+        ];
+
+        // ===== 渲染遊戲卡片 =====
+        function renderGames() {
+            const grid = document.getElementById('gamesGrid');
+            grid.innerHTML = '';
+
+            GAMES.forEach((game, index) => {
+                const card = document.createElement('a');
+                card.href = game.status === 'online' ? game.url : '#';
+                card.className = `game-card ${game.status}`;
+                card.style.setProperty('--card-color', game.color);
+                card.style.animationDelay = `${index * 0.1}s`;
+
+                if (game.status !== 'online') {
+                    card.onclick = (e) => e.preventDefault();
+                }
+
+                const statusLabel = {
+                    'online': '🟢 線上',
+                    'coming-soon': '🟡 即將推出',
+                    'maintenance': '🔴 維護中'
+                }[game.status];
+
+                card.innerHTML = `
+                    <div class="card-bg">
+                        <div class="card-emoji">${game.emoji}</div>
+                    </div>
+                    <div class="card-content">
+                        <div class="card-status">${statusLabel}</div>
+                        <h2 class="card-title">${game.title}</h2>
+                        <p class="card-desc">${game.description}</p>
+                        <div class="card-tags">
+                            ${game.tags.map(t => `<span class="tag">${t}</span>`).join('')}
+                        </div>
+                        ${game.status === 'online'
+                            ? '<div class="card-play">開始遊戲 →</div>'
+                            : '<div class="card-play disabled">敬請期待</div>'
+                        }
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        renderGames();
+
+        // ===== 背景粒子效果 =====
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        let w, h;
+
+        function resize() {
+            w = canvas.width = window.innerWidth;
+            h = canvas.height = window.innerHeight;
+        }
+        resize();
+        window.addEventListener('resize', resize);
+
+        class Particle {
+            constructor() {
+                this.reset();
+            }
+            reset() {
+                this.x = Math.random() * w;
+                this.y = Math.random() * h;
+                this.vx = (Math.random() - 0.5) * 0.3;
+                this.vy = (Math.random() - 0.5) * 0.3;
+                this.size = Math.random() * 2 + 0.5;
+                this.alpha = Math.random() * 0.4 + 0.1;
+                this.color = ['#6366f1', '#8b5cf6', '#a78bfa', '#c4b5fd'][Math.floor(Math.random() * 4)];
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                if (this.x < 0 || this.x > w || this.y < 0 || this.y > h) this.reset();
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.globalAlpha = this.alpha;
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        for (let i = 0; i < 80; i++) particles.push(new Particle());
+
+        function drawConnections() {
+            for (let i = 0; i < particles.length; i++) {
+                for (let j = i + 1; j < particles.length; j++) {
+                    const dx = particles[i].x - particles[j].x;
+                    const dy = particles[i].y - particles[j].y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < 120) {
+                        ctx.beginPath();
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        ctx.strokeStyle = '#6366f1';
+                        ctx.globalAlpha = 0.06 * (1 - dist / 120);
+                        ctx.lineWidth = 0.5;
+                        ctx.stroke();
+                        ctx.globalAlpha = 1;
+                    }
+                }
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, w, h);
+            particles.forEach(p => { p.update(); p.draw(); });
+            drawConnections();
+            requestAnimationFrame(animate);
+        }
+        animate();
+    </script>
+</body>
+</html>
